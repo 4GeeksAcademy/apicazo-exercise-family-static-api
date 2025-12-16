@@ -26,15 +26,35 @@ def sitemap():
     return generate_sitemap(app)
 
 
-@app.route('/members', methods=['GET'])
+@app.route('/members', methods=['GET', 'POST'])
 def members():
-    # this is how you can use the Family datastructure by calling its methods
-    members = jackson_family.get_all_members()
-    response_body = {
-        "hello": "world",
-        "family": members
-    }
-    return response_body, 200
+    response_body = {}
+
+    if request.method == 'GET':
+        members = jackson_family.get_all_members()
+        response_body['family'] = members
+        return response_body, 200
+
+    if request.method == 'POST':
+        data = request.json
+
+        if not data:
+            response_body['message'] = 'Error en la petición'
+            return response_body, 400
+
+        new_member = {
+            "id": data.get("id"),
+            "first_name": data.get("first_name"),
+            "age": data.get("age"),
+            "lucky_numbers": data.get("lucky_numbers", [])
+        }
+
+        jackson_family.add_member(new_member)
+
+        response_body['message'] = 'Miembro agregado correctamente'
+        response_body['results'] = new_member
+        return response_body, 200
+
 
 
 @app.route('/members/<int:member_id>', methods=['GET'])
@@ -63,6 +83,23 @@ def students():
                     'lucky_numbers': numbers}
         response_body['results'] = new_data
         return response_body
+
+
+@app.route('/members/<int:member_id>', methods=['DELETE'])
+def delete_member(member_id):
+    response_body = {}
+
+    member = jackson_family.get_member(member_id)
+
+    if not member:
+        response_body['message'] = 'Error en la petición, id fuera de rango'
+        return response_body, 400
+
+    jackson_family.delete_member(member_id)
+
+    response_body['done'] = True
+    return response_body, 200
+
 
 
 # this only runs if `$ python src/app.py` is executed
